@@ -1,4 +1,4 @@
-# 🚀 DocMorph AI
+# 🚀 DocMorph PRO
 
 DocMorph AI is a web-based AI-powered PDF toolkit that allows users to **generate, summarize, and transform documents** efficiently. It combines traditional PDF utilities with modern AI capabilities to streamline document workflows.
 
