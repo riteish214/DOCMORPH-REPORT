@@ -1,0 +1,70 @@
+You are a senior full-stack engineer. Fix my Flask-based PDF toolkit (DocMorph) so it works correctly when deployed on Render.
+
+Current issues after deployment:
+
+* PDF operations (merge, split, compress, convert) fail with file/directory errors
+* AI features (PDF generation, summarisation, paraphrasing) sometimes fail or return errors
+* Works locally but breaks on Render
+
+Important context:
+
+* Flask app using templates (no separate frontend)
+* Uses Gunicorn on Render (so `if __name__ == '__main__'` is not executed)
+* File storage uses `static/uploads` and `static/shared`
+* Uses libraries like PyPDF2, reportlab, pdf2docx, pytesseract, pdf2image
+* AI functions use external APIs (generate_document_content, summarise_text, paraphrase_text)
+
+Tasks:
+
+1. Fix file handling issues:
+
+   * Ensure upload and shared directories are always created at runtime (not inside main block)
+   * Use absolute paths instead of relative paths
+   * Prevent "No such file or directory" errors
+   * Ensure compatibility with Render filesystem
+
+2. Fix deployment issues:
+
+   * Make code fully compatible with Gunicorn
+   * Remove or safely handle debug-only code
+   * Ensure app runs without relying on local environment
+
+3. Fix AI features:
+
+   * Ensure API calls never crash the app
+   * Add proper error handling and fallback responses
+   * Make sure responses are returned in same window (no redirects)
+   * Validate inputs before processing
+
+4. Handle OCR safely:
+
+   * Detect if pytesseract is unavailable (like on Render)
+   * Gracefully disable OCR instead of crashing
+
+5. Improve robustness:
+
+   * Add try-catch blocks where needed
+   * Prevent server crashes on invalid files
+   * Ensure all endpoints return proper JSON responses
+
+6. Keep functionality SAME:
+
+   * Do NOT remove any features
+   * Do NOT change UI or routes
+   * Only fix errors and improve stability
+
+7. Output:
+
+   * Return FULL corrected `app.py`
+   * Highlight all important fixes with comments
+   * Ensure production-ready code
+
+Goal:
+After applying your fixes, the app should deploy on Render and:
+
+* All PDF tools work
+* AI features work without redirect or crash
+* No file/path errors occur
+* No runtime crashes happen
+
+Be precise and production-focused.

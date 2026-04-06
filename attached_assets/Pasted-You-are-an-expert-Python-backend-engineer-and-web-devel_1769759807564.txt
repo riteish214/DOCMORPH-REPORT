@@ -1,0 +1,124 @@
+You are an expert Python backend engineer and web developer.
+
+I have an EXISTING, WORKING project called:
+**DocMorph – PDF Tools Suite**
+GitHub Repo: https://github.com/riteish214/Docmorph-PDF
+
+IMPORTANT:
+- The current project is STABLE and DEPLOYED.
+- DO NOT refactor, rewrite, optimize, or remove any existing code.
+- DO NOT modify existing routes, templates, or core logic.
+- ONLY ADD new features in a modular, non-breaking way.
+
+---------------------------------------
+CURRENT TECH STACK
+---------------------------------------
+Frontend:
+- HTML, CSS, Bootstrap (dark theme)
+
+Backend:
+- Python (Flask)
+
+Libraries:
+- PyPDF2
+- reportlab
+- pdf2docx
+
+Constraints:
+- Max upload size: 1GB
+- Temporary file storage only
+- Auto-delete files after processing
+
+---------------------------------------
+GOAL (MAJOR PROJECT UPGRADE)
+---------------------------------------
+Upgrade DocMorph into a **Major Project** by adding THREE features:
+1. AI PDF Generator
+2. AI PDF Summariser
+3. OCR for Scanned PDFs
+
+These features must NOT disturb existing functionalities.
+
+---------------------------------------
+FEATURE 1: AI PDF GENERATOR
+---------------------------------------
+- Add a new section: “AI PDF Generator”
+- Provide a textarea for user prompt
+- Add a button: “Generate with AI”
+- Redirect user to ChatGPT in a new tab with the same prompt
+- Display instructions:
+  “Copy the AI-generated content and paste it below”
+- Provide second textarea for pasted content
+- Convert pasted content into a clean, professional PDF
+- Use reportlab for PDF generation
+- Allow download
+- Never store generated PDFs permanently
+- Add disclaimer:
+  “AI-generated content may require user verification”
+
+---------------------------------------
+FEATURE 2: AI PDF SUMMARISER
+---------------------------------------
+- Add a new section: “AI PDF Summariser”
+- Allow user to upload a PDF (max 1GB)
+- Extract text from text-based PDFs
+- Display extracted text in textarea
+- Provide summarisation options:
+  - Short summary
+  - Detailed summary
+  - Bullet points
+- Redirect user to ChatGPT for summarisation (no API usage)
+- User pastes AI-generated summary back
+- Allow export as:
+  - PDF
+  - TXT
+- Add disclaimer about AI content accuracy
+
+---------------------------------------
+FEATURE 3: OCR FOR SCANNED PDFs
+---------------------------------------
+- Detect whether a PDF is scanned or text-based
+- If scanned:
+  - Use OCR (Tesseract or equivalent)
+  - Extract readable text
+- If OCR fails:
+  - Show user-friendly warning
+- Make OCR text usable for:
+  - AI summarisation
+  - Search
+- Do NOT claim OCR for unsupported formats
+
+---------------------------------------
+BACKEND REQUIREMENTS
+---------------------------------------
+- Add new Flask routes ONLY:
+  /ai-pdf-generator
+  /ai-pdf-summariser
+- Create helper functions:
+  detect_scanned_pdf()
+  extract_text_from_pdf()
+  perform_ocr()
+  generate_pdf_from_text()
+- Keep all new code modular and well-commented
+- Do NOT overwrite original files
+
+---------------------------------------
+UI REQUIREMENTS
+---------------------------------------
+- Dark theme consistent with existing design
+- Step-by-step user flow
+- Clear error messages
+- Loading indicators for large files
+
+---------------------------------------
+OUTPUT EXPECTED
+---------------------------------------
+1. New Flask routes added cleanly
+2. Helper functions for OCR and AI features
+3. Minimal HTML templates
+4. No breaking changes
+5. Clean, readable, production-safe code
+
+Again:
+DO NOT modify or delete any existing features.
+ONLY EXTEND the project safely.

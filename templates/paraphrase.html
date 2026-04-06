@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}AI Paraphrasing Tool - DocMorph{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-quote-right fa-3x mb-3"></i>
+                        <h2 class="card-title fw-bold">AI Paraphrasing Tool</h2>
+                        <p class="text-secondary">Rewrite text using AI with tone and length control</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Enter your text</label>
+                        <textarea id="input-text" class="form-control" rows="8" placeholder="Paste or type the text you want to paraphrase here..."></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Select tone</label>
+                        <div class="btn-group flex-wrap" role="group" id="tone-selector">
+                            <input type="radio" class="btn-check" name="tone" id="tone-standard" value="standard" autocomplete="off" checked>
+                            <label class="btn btn-outline-secondary" for="tone-standard">Standard</label>
+                            <input type="radio" class="btn-check" name="tone" id="tone-fluency" value="fluency" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="tone-fluency">Fluency</label>
+                            <input type="radio" class="btn-check" name="tone" id="tone-humanize" value="humanize" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="tone-humanize">Humanize</label>
+                            <input type="radio" class="btn-check" name="tone" id="tone-formal" value="formal" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="tone-formal">Formal</label>
+                            <input type="radio" class="btn-check" name="tone" id="tone-academic" value="academic" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="tone-academic">Academic</label>
+                            <input type="radio" class="btn-check" name="tone" id="tone-simple" value="simple" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="tone-simple">Simple</label>
+                            <input type="radio" class="btn-check" name="tone" id="tone-creative" value="creative" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="tone-creative">Creative</label>
+                            <input type="radio" class="btn-check" name="tone" id="tone-expand" value="expand" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="tone-expand">Expand</label>
+                            <input type="radio" class="btn-check" name="tone" id="tone-shorten" value="shorten" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="tone-shorten">Shorten</label>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <button onclick="paraphrase()" id="paraphrase-btn" class="btn w-100">
+                            <i class="fas fa-sync-alt"></i> Paraphrase
+                        </button>
+                    </div>
+
+                    <div id="output-section" class="d-none">
+                        <label class="form-label">Paraphrased result</label>
+                        <textarea id="output-text" class="form-control" rows="8" readonly placeholder="Your paraphrased text will appear here..."></textarea>
+                        <div class="mt-2 d-flex gap-2">
+                            <button id="copy-btn" onclick="copyResult()" class="btn">
+                                <i class="fas fa-copy"></i> Copy
+                            </button>
+                            <button onclick="clearAll()" class="btn">
+                                <i class="fas fa-eraser"></i> Clear
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="error-alert" class="alert alert-danger d-none mt-3" role="alert"></div>
+
+                    <div class="mt-4 p-3 bg-secondary bg-opacity-10 border border-secondary rounded">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i> <strong>Privacy:</strong> Text is processed in memory only and not stored. Maximum 15,000 characters per request.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function getSelectedTone() {
+    const selected = document.querySelector('input[name="tone"]:checked');
+    return selected ? selected.value : 'standard';
+}
+
+function paraphrase() {
+    const text = document.getElementById('input-text').value.trim();
+    if (!text) {
+        showError('Please enter some text to paraphrase.');
+        return;
+    }
+
+    const btn = document.getElementById('paraphrase-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Generating...';
+    document.getElementById('error-alert').classList.add('d-none');
+
+    const formData = new FormData();
+    formData.append('text', text);
+    formData.append('tone', getSelectedTone());
+
+    fetch('/api/paraphrase', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-sync-alt"></i> Paraphrase';
+        if (data.status === 'success' && data.data != null) {
+            document.getElementById('output-text').value = data.data;
+            document.getElementById('output-section').classList.remove('d-none');
+        } else {
+            showError(data.message || 'Temporary processing issue. Please try again.');
+        }
+    })
+    .catch(function() {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-sync-alt"></i> Paraphrase';
+        showError('Temporary processing issue. Please try again.');
+    });
+}
+
+function showError(msg) {
+    const el = document.getElementById('error-alert');
+    el.textContent = msg;
+    el.classList.remove('d-none');
+}
+
+function copyResult() {
+    const output = document.getElementById('output-text');
+    if (output.value) {
+        navigator.clipboard.writeText(output.value).then(function() {
+            const copyBtn = document.getElementById('copy-btn');
+            if (copyBtn) {
+                const origHtml = copyBtn.innerHTML;
+                copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                setTimeout(() => { copyBtn.innerHTML = origHtml; }, 2000);
+            }
+        });
+    }
+}
+
+function clearAll() {
+    document.getElementById('input-text').value = '';
+    document.getElementById('output-text').value = '';
+    document.getElementById('output-section').classList.add('d-none');
+    document.getElementById('error-alert').classList.add('d-none');
+}
+</script>
+{% endblock %}

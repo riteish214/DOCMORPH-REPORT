@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-magic fa-3x mb-3"></i>
+                        <h2 class="card-title fw-bold">AI PDF Generator</h2>
+                        <p class="text-secondary">Enter a topic or prompt — AI generates content and creates a PDF on this page</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Topic or prompt</label>
+                        <textarea id="ai-prompt" class="form-control mb-3" rows="4" placeholder="e.g., Write a professional cover letter for a Software Engineer position..."></textarea>
+                        <button type="button" id="generate-ai-btn" class="btn w-100">
+                            <i class="fas fa-magic"></i> Generate with AI
+                        </button>
+                    </div>
+
+                    <div id="loading-section" class="text-center my-4 d-none">
+                        <div class="spinner-border" role="status"></div>
+                        <p class="mt-2 text-secondary">Generating content and creating PDF...</p>
+                    </div>
+
+                    <div id="error-alert" class="alert alert-danger d-none" role="alert"></div>
+
+                    <div id="result-section" class="mt-4 d-none">
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i> PDF generated successfully!
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Generated content</label>
+                            <textarea id="ai-content-preview" class="form-control" rows="10" readonly></textarea>
+                        </div>
+                        <div class="text-center">
+                            <a id="download-link" href="#" class="btn btn-lg">
+                                <i class="fas fa-download"></i> Download PDF
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 p-3 bg-secondary bg-opacity-10 border border-secondary rounded">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i> <strong>Disclaimer:</strong> AI-generated content may require verification. Content is created on our servers using your API key; no redirect to external sites.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    const promptEl = document.getElementById('ai-prompt');
+    const generateBtn = document.getElementById('generate-ai-btn');
+    const loadingSection = document.getElementById('loading-section');
+    const errorAlert = document.getElementById('error-alert');
+    const resultSection = document.getElementById('result-section');
+    const contentPreview = document.getElementById('ai-content-preview');
+    const downloadLink = document.getElementById('download-link');
+
+    function showError(msg) {
+        errorAlert.textContent = msg;
+        errorAlert.classList.remove('d-none');
+        resultSection.classList.add('d-none');
+    }
+
+    function hideError() {
+        errorAlert.classList.add('d-none');
+    }
+
+    generateBtn.addEventListener('click', function() {
+        const prompt = promptEl.value.trim();
+        if (!prompt) {
+            showError('Please enter a topic or prompt.');
+            return;
+        }
+
+        generateBtn.disabled = true;
+        loadingSection.classList.remove('d-none');
+        resultSection.classList.add('d-none');
+        hideError();
+
+        fetch('/api/ai-generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: prompt })
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            generateBtn.disabled = false;
+            loadingSection.classList.add('d-none');
+            if (data.status === 'success' && data.data) {
+                contentPreview.value = (data.data.content != null) ? data.data.content : '';
+                downloadLink.href = data.data.download_url || '#';
+                resultSection.classList.remove('d-none');
+            } else {
+                showError(data.message || 'Temporary processing issue. Please try again.');
+            }
+        })
+        .catch(function() {
+            generateBtn.disabled = false;
+            loadingSection.classList.add('d-none');
+            showError('Temporary processing issue. Please try again.');
+        });
+    });
+})();
+</script>
+{% endblock %}

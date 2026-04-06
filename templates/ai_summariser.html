@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-file-alt fa-3x mb-3"></i>
+                        <h2 class="card-title fw-bold">AI PDF Summariser & OCR</h2>
+                        <p class="text-secondary">Extract text from scanned PDFs and get AI summaries on this page</p>
+                    </div>
+
+                    <div id="upload-section">
+                        <div class="mb-4 text-center">
+                            <div class="upload-area p-5 border border-secondary rounded" id="drop-area">
+                                <i class="fas fa-cloud-upload-alt fa-3x mb-3"></i>
+                                <h5>Upload PDF for Analysis</h5>
+                                <p class="small text-muted">Supports text-based and scanned PDFs (Max 1GB)</p>
+                                <input type="file" id="pdf-file" class="d-none" accept=".pdf">
+                                <button onclick="document.getElementById('pdf-file').click()" class="btn">Select File</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="analysis-loading" class="text-center d-none my-5">
+                        <div class="spinner-border" role="status"></div>
+                        <p class="mt-2 text-secondary" id="status-text">Analyzing document and extracting text...</p>
+                        <p class="small text-muted">This may take a moment for scanned or large PDFs (OCR active if needed)</p>
+                    </div>
+
+                    <div id="text-result" class="d-none mt-4">
+                        <div class="alert alert-info d-none" id="ocr-alert">
+                            <i class="fas fa-robot"></i> Scanned PDF detected. OCR was used to extract text.
+                        </div>
+                        <label class="form-label">Extracted Text Content</label>
+                        <textarea id="extracted-text" class="form-control mb-3" rows="10"></textarea>
+
+                        <label class="form-label">Get AI Summary</label>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-4">
+                                <button type="button" id="btn-summary-short" class="btn w-100">Short Summary</button>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="button" id="btn-summary-detailed" class="btn w-100">Detailed Summary</button>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="button" id="btn-summary-bullets" class="btn w-100">Bullet Points</button>
+                            </div>
+                        </div>
+
+                        <div id="summary-loading" class="text-center my-3 d-none">
+                            <div class="spinner-border spinner-border-sm"></div>
+                            <span class="ms-2 text-secondary">Generating summary...</span>
+                        </div>
+                        <div id="summary-error" class="alert alert-danger d-none" role="alert"></div>
+
+                        <div class="mt-4">
+                            <label class="form-label">AI Summary</label>
+                            <textarea id="summary-content" class="form-control mb-3" rows="8" placeholder="Click a summary button above to generate an AI summary here..."></textarea>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <button type="button" onclick="exportSummary('pdf')" id="export-pdf-btn" class="btn w-100">
+                                        <i class="fas fa-file-pdf"></i> Export as PDF
+                                    </button>
+                                </div>
+                                <div class="col-md-6">
+                                    <button type="button" onclick="exportSummary('txt')" id="export-txt-btn" class="btn w-100">
+                                        <i class="fas fa-file-alt"></i> Export as TXT
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 p-3 bg-secondary bg-opacity-10 border border-secondary rounded">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i> <strong>Disclaimer:</strong> AI summary accuracy depends on extraction quality. OCR is used for scanned documents. No redirect — everything runs on this page.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const fileInput = document.getElementById('pdf-file');
+const dropArea = document.getElementById('drop-area');
+
+fileInput.onchange = handleFile;
+
+function handleFile() {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    document.getElementById('upload-section').classList.add('d-none');
+    document.getElementById('analysis-loading').classList.remove('d-none');
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    fetch('/ai-pdf-summariser', {
+        method: 'POST',
+        body: formData
+    })
+    .then(function(response) { return response.json(); })
+    .then(function(data) {
+        document.getElementById('analysis-loading').classList.add('d-none');
+        if (data.success) {
+            document.getElementById('text-result').classList.remove('d-none');
+            document.getElementById('extracted-text').value = data.text;
+            if (data.is_scanned) {
+                document.getElementById('ocr-alert').classList.remove('d-none');
+            }
+        } else {
+            alert('Error: ' + (data.error || 'Unknown error'));
+            document.getElementById('upload-section').classList.remove('d-none');
+        }
+    })
+    .catch(function() {
+        alert('An error occurred');
+        document.getElementById('analysis-loading').classList.add('d-none');
+        document.getElementById('upload-section').classList.remove('d-none');
+    });
+}
+
+function runSummarise(type) {
+    const text = document.getElementById('extracted-text').value.trim();
+    if (!text) {
+        document.getElementById('summary-error').textContent = 'No extracted text to summarise.';
+        document.getElementById('summary-error').classList.remove('d-none');
+        return;
+    }
+
+    var buttons = ['btn-summary-short', 'btn-summary-detailed', 'btn-summary-bullets'];
+    buttons.forEach(function(id) {
+        var btn = document.getElementById(id);
+        if (btn) { btn.disabled = true; }
+    });
+    document.getElementById('summary-loading').classList.remove('d-none');
+    document.getElementById('summary-error').classList.add('d-none');
+
+    fetch('/api/summarise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text, type: type })
+    })
+    .then(function(response) { return response.json(); })
+    .then(function(data) {
+        buttons.forEach(function(id) {
+            var btn = document.getElementById(id);
+            if (btn) { btn.disabled = false; }
+        });
+        document.getElementById('summary-loading').classList.add('d-none');
+        if (data.status === 'success' && data.data != null) {
+            document.getElementById('summary-content').value = data.data;
+        } else {
+            document.getElementById('summary-error').textContent = data.message || 'Temporary processing issue. Please try again.';
+            document.getElementById('summary-error').classList.remove('d-none');
+        }
+    })
+    .catch(function() {
+        buttons.forEach(function(id) {
+            var btn = document.getElementById(id);
+            if (btn) { btn.disabled = false; }
+        });
+        document.getElementById('summary-loading').classList.add('d-none');
+        document.getElementById('summary-error').textContent = 'Temporary processing issue. Please try again.';
+        document.getElementById('summary-error').classList.remove('d-none');
+    });
+}
+
+document.getElementById('btn-summary-short').addEventListener('click', function() { runSummarise('short'); });
+document.getElementById('btn-summary-detailed').addEventListener('click', function() { runSummarise('detailed'); });
+document.getElementById('btn-summary-bullets').addEventListener('click', function() { runSummarise('bullets'); });
+
+function exportSummary(format) {
+    const content = document.getElementById('summary-content').value.trim();
+    if (!content) {
+        alert('Please generate a summary first.');
+        return;
+    }
+
+    var btnId = format === 'pdf' ? 'export-pdf-btn' : 'export-txt-btn';
+    var btn = document.getElementById(btnId);
+    btn.disabled = true;
+
+    var formData = new FormData();
+    formData.append('content', content);
+    formData.append('format', format);
+
+    fetch('/ai-pdf-summariser/export', {
+        method: 'POST',
+        body: formData
+    })
+    .then(function(response) { return response.json(); })
+    .then(function(data) {
+        btn.disabled = false;
+        if (data.success) {
+            window.location.href = data.download_url;
+        } else {
+            alert('Error: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(function() {
+        btn.disabled = false;
+        alert('An error occurred');
+    });
+}
+</script>
+{% endblock %}
